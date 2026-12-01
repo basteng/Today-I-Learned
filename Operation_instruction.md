@@ -235,6 +235,20 @@
   - [六、连不上的排查顺序](#六连不上的排查顺序)
   - [七、几个容易忘的点](#七几个容易忘的点)
   - [八、钥匙与安全（重要）](#八钥匙与安全重要)
+- [65. Trojan 节点手动搭建 / 维护 速查](#65-trojan-节点手动搭建--维护-速查)
+  - [0. 前提](#0-前提)
+  - [1. 安装](#1-安装)
+  - [2. 生成自签证书](#2-生成自签证书)
+  - [3. 生成强密码](#3-生成强密码)
+  - [4. 写配置](#4-写配置)
+  - [5. 启动并放行端口](#5-启动并放行端口)
+  - [6. SSH 加固（建议）](#6-ssh-加固建议)
+  - [7. 客户端](#7-客户端)
+    - [链接格式](#链接格式)
+    - [Shadowrocket](#shadowrocket)
+    - [Clash / mihomo](#clash--mihomo)
+  - [8. 当前这套的实测参数（2026-12-01）](#8-当前这套的实测参数2026-12-01)
+  - [9. 换 IP / 重建](#9-换-ip--重建)
 
 <div STYLE="page-break-after: always;"></div>
 
@@ -4785,3 +4799,160 @@ id_ed25519_phone    手机用的（只授权了：rpi5 / macmini / 公司电脑�
 手机丢了怎么办：在那三台的 `authorized_keys` 里删掉带 `phone-termius` 的那一行，手机那把立刻失效，其他钥匙不受影响。
 
 每个带 token 的地址等于那台机器的完全控制权，别外传。
+
+# 65. Trojan 节点手动搭建 / 维护 速查
+
+> 2026-12-01 在 Vultr Seattle 实例（<VPS_IP>）上实测的流程。
+> 全部用 Debian 官方包，不跑第三方一键脚本。
+> **本文已脱敏**：`<VPS_IP>` 与 `<PASSWORD>` 为占位符，真实值请只保存在本地密码管理器，不要写进任何公开仓库。
+
+## 0. 前提
+
+- VPS：Debian 12 x64，1C1G 足够；
+- 能 SSH 登录（root + 密码，或公钥）。
+- 需要记录 4 个参数：**IP、端口(443)、密码、SNI**。
+
+## 1. 安装
+
+```bash
+apt-get update -qq && apt-get install -y trojan openssl fail2ban
+```
+
+## 2. 生成自签证书
+
+```bash
+mkdir -p /etc/trojan
+openssl req -x509 -nodes -newkey rsa:2048 \
+  -keyout /etc/trojan/key.pem -out /etc/trojan/cert.pem \
+  -days 3650 -subj "/CN=www.apple.com"
+chmod 644 /etc/trojan/cert.pem /etc/trojan/key.pem
+```
+
+> `CN` 可以写任意真实域名，客户端会把 `sni` 填成同一个值。
+> 有域名的话可换成 Let's Encrypt 证书，客户端就不用开“允许不安全”。
+
+## 3. 生成强密码
+
+```bash
+PASS=$(openssl rand -base64 30 | tr -d '/+=\n' | cut -c1-24)
+echo "PASSWORD=$PASS"
+```
+
+**把输出的密码抄下来**，客户端要用。
+
+## 4. 写配置
+
+```bash
+cat > /etc/trojan/config.json <<EOF
+{
+    "run_type": "server",
+    "local_addr": "0.0.0.0",
+    "local_port": 443,
+    "remote_addr": "127.0.0.1",
+    "remote_port": 80,
+    "password": ["$PASS"],
+    "log_level": 1,
+    "ssl": {
+        "cert": "/etc/trojan/cert.pem",
+        "key": "/etc/trojan/key.pem",
+        "sni": "www.apple.com"
+    }
+}
+EOF
+```
+
+## 5. 启动并放行端口
+
+```bash
+systemctl enable --now trojan
+systemctl status trojan --no-pager
+ufw allow 443/tcp
+ss -ltn | grep 443
+```
+
+看到 `LISTEN ... 0.0.0.0:443` 就成功了。
+
+## 6. SSH 加固（建议）
+
+```bash
+cat > /etc/ssh/sshd_config.d/99-hardening.conf <<EOF
+Port 2222
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+MaxStartups 100:30:200
+EOF
+sshd -t && systemctl restart ssh
+
+# fail2ban 必须用 systemd 后端：Debian 12 默认没有 /var/log/auth.log
+cat > /etc/fail2ban/jail.local <<EOF
+[DEFAULT]
+bantime = 1h
+findtime = 10m
+maxretry = 5
+
+[sshd]
+enabled = true
+backend = systemd
+EOF
+systemctl enable --now fail2ban
+fail2ban-client status sshd
+
+printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' > /etc/sysctl.d/99-bbr.conf
+sysctl -p /etc/sysctl.d/99-bbr.conf
+```
+
+> 改密码登录为密钥登录之前，**先确认公钥能登**，否则只能走 Vultr 网页控制台。
+
+## 7. 客户端
+
+### 链接格式
+
+```
+trojan://密码@IP:443?security=tls&sni=www.apple.com&allowInsecure=1#备注
+```
+
+- 自签证书必须带 `allowInsecure=1`（Shadowrocket 里对应“允许不安全”开关）；
+- 用真实证书时去掉 `allowInsecure=1`。
+
+### Shadowrocket
+
+复制链接 → 打开 App → 右上角 `+` → 从剪贴板导入；或手动填：类型 Trojan、地址、端口、密码、SNI、允许不安全。
+
+### Clash / mihomo
+
+```yaml
+proxies:
+  - name: MY-VPS
+    type: trojan
+    server: IP
+    port: 443
+    password: "密码"
+    sni: www.apple.com
+    skip-cert-verify: true
+    udp: true
+```
+
+## 8. 当前这套的实测参数（2026-12-01）
+
+| 项 | 值 |
+|---|---|
+| IP | <VPS_IP>（Seattle） |
+| 端口 | 443 |
+| 密码 | <PASSWORD> |
+| SNI | www.apple.com |
+| SSH | 端口 **2222**，仅密钥 `~/.ssh/id_ed25519_vps`，密码登录已关，22 已关闭 |
+
+连接命令：
+
+```bash
+ssh -p 2222 -i C:\Users\baste\.ssh\id_ed25519_vps root@<VPS_IP>
+```
+
+## 9. 换 IP / 重建
+
+Vultr 删实例重建后 IP 会变，步骤：
+
+1. 用新的 IP 重跑上面第 1–7 步；
+2. 客户端把 IP 改掉即可（密码可沿用，也可以重新生成）；
+3. 如果 VPS 只给手机用，别让家里三台也走它，容易被封。
