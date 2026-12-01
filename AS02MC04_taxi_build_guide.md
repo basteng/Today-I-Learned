@@ -190,7 +190,7 @@ close_hw_manager
 ```bash
 # Git Bash
 scp -P 6051 /d/14_Github/taxi/src/cndm/board/AS02MC04/fpga/fpga/fpga.svf \
-    basteng@8.130.93.178:/home/basteng/fpga_bitstreams/AS02MC04/fpga.svf
+    basteng@8.130.xx.xxx:/home/basteng/fpga_bitstreams/AS02MC04/fpga.svf
 ```
 
 ### Pi 上烧录

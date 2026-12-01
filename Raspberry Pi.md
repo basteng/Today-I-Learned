@@ -2747,7 +2747,7 @@ rm -f frps.toml
 sudo nano frpc.toml
 
 ```
-serverAddr = "8.130.93.178"
+serverAddr = "8.130.xx.xxx"
 serverPort = 7000
 
 [[proxies]]
@@ -2865,7 +2865,7 @@ sudo reboot
 首先设置树莓派2通过树莓派1联网时的固定IP，这里为 10.42.0.177
 
 ```toml
-serverAddr = "8.130.93.178"
+serverAddr = "8.130.xx.xxx"
 serverPort = 7000
 
 [[proxies]]
@@ -2908,7 +2908,7 @@ ps aux | grep frpc
 
 ```bash
 # 从你的PC测试
-ssh -p 6053 basteng@8.130.93.178
+ssh -p 6053 basteng@8.130.xx.xxx
 ```
 
 **确保服务器端也配置了：**
