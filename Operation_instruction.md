@@ -137,7 +137,7 @@
   - [04. 执行版本转换并验证](#04-执行版本转换并验证)
   - [05. 新问题：claude 能跑了，但连不上 API](#05-新问题claude-能跑了但连不上-api)
   - [06. 以后要留意的坑](#06-以后要留意的坑)
-  - [✓ 快速排查清单](#-快速排查清单)
+  - [✓ 快速排查清单](#快速排查清单)
 - [52. Dell OptiPlex 7040 MT 内存升级备忘](#52-dell-optiplex-7040-mt-内存升级备忘)
   - [硬件配置](#硬件配置)
   - [当前已装内存](#当前已装内存)
@@ -237,18 +237,25 @@
   - [八、钥匙与安全（重要）](#八钥匙与安全重要)
 - [65. Trojan 节点手动搭建 / 维护 速查](#65-trojan-节点手动搭建--维护-速查)
   - [0. 前提](#0-前提)
-  - [1. 安装](#1-安装)
-  - [2. 生成自签证书](#2-生成自签证书)
-  - [3. 生成强密码](#3-生成强密码)
-  - [4. 写配置](#4-写配置)
-  - [5. 启动并放行端口](#5-启动并放行端口)
-  - [6. SSH 加固（建议）](#6-ssh-加固建议)
-  - [7. 客户端](#7-客户端)
+  - [1. 先看执行顺序（别按直觉来）](#1-先看执行顺序别按直觉来)
+  - [2. 安装](#2-安装)
+  - [3. 生成自签证书](#3-生成自签证书)
+  - [4. 生成强密码](#4-生成强密码)
+  - [5. 80 端口放个真页面（关键，别跳过）](#5-80-端口放个真页面关键别跳过)
+  - [6. 写配置](#6-写配置)
+  - [7. 启动并本机自测](#7-启动并本机自测)
+  - [8. 防火墙（顺序很重要）](#8-防火墙顺序很重要)
+  - [9. SSH 加固（两端口过渡，别一步到位）](#9-ssh-加固两端口过渡别一步到位)
+  - [10. fail2ban + BBR](#10-fail2ban--bbr)
+  - [11. 客户端](#11-客户端)
     - [链接格式](#链接格式)
     - [Shadowrocket](#shadowrocket)
     - [Clash / mihomo](#clash--mihomo)
-  - [8. 当前这套的实测参数（2026-12-01）](#8-当前这套的实测参数2026-12-01)
-  - [9. 换 IP / 重建](#9-换-ip--重建)
+  - [12. 端到端验证](#12-端到端验证)
+  - [13. 排错表](#13-排错表)
+  - [14. 已建实例的实测参数（2026-12-01，Seattle）](#14-已建实例的实测参数2026-12-01seattle)
+  - [15. 换 IP / 重建](#15-换-ip--重建)
+  - [16. 完工自检](#16-完工自检)
 
 <div STYLE="page-break-after: always;"></div>
 
@@ -4802,36 +4809,57 @@ id_ed25519_phone    手机用的（只授权了：rpi5 / macmini / 公司电脑�
 
 # 65. Trojan 节点手动搭建 / 维护 速查
 
-> 2026-12-01 在 Vultr Seattle 实例（<VPS_IP>）上实测的流程。
-> 全部用 Debian 官方包，不跑第三方一键脚本。
+> 2026-12-01 在 Vultr Seattle 实例上实测；**2026-12-05 修正**（改掉了会把自己锁在门外、以及伪装失效的几处）。
+> 全部用 Debian 官方包（bookworm 自带 trojan 1.16.0），不跑第三方一键脚本。
 > **本文已脱敏**：`<VPS_IP>` 与 `<PASSWORD>` 为占位符，真实值请只保存在本地密码管理器，不要写进任何公开仓库。
 
 ## 0. 前提
 
 - VPS：Debian 12 x64，1C1G 足够；
-- 能 SSH 登录（root + 密码，或公钥）。
+- 能 SSH 登录（root + 密码，或公钥）；
 - 需要记录 4 个参数：**IP、端口(443)、密码、SNI**。
 
-## 1. 安装
+## 1. 先看执行顺序（别按直觉来）
+
+顺序错了会锁死自己，按这个来：
+
+| 步 | 做什么 | 为什么在这个位置 |
+|---|---|---|
+| 2 | 装包 | |
+| 3 | 证书 + 密码 | |
+| 5 | **80 端口放个真页面** | trojan 的回源目标，空的就露馅 |
+| 6 | 写配置、起 trojan | |
+| 7 | 本机自测（curl 探针） | 通了再往下 |
+| 8 | 防火墙：先放行 SSH，再 `enable` | 顺序反了立刻失联 |
+| 9 | SSH 换端口：22 + 2222 **并存**过渡 | 验证 2222 能登，才关 22 |
+| 10 | fail2ban + BBR | 端口定稿后再配 |
+
+## 2. 安装
 
 ```bash
-apt-get update -qq && apt-get install -y trojan openssl fail2ban
+apt-get update -qq
+apt-get install -y trojan openssl fail2ban ufw nginx
 ```
 
-## 2. 生成自签证书
+> 比旧稿多了 `ufw` 和 `nginx`：旧稿后面用了 `ufw allow` 却没装 ufw，Debian 最小镜像上会直接 `command not found`。
+
+## 3. 生成自签证书
 
 ```bash
 mkdir -p /etc/trojan
-openssl req -x509 -nodes -newkey rsa:2048 \
+openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
   -keyout /etc/trojan/key.pem -out /etc/trojan/cert.pem \
-  -days 3650 -subj "/CN=www.apple.com"
-chmod 644 /etc/trojan/cert.pem /etc/trojan/key.pem
+  -subj "/CN=www.apple.com" \
+  -addext "subjectAltName=DNS:www.apple.com"
+chmod 644 /etc/trojan/cert.pem
+chmod 600 /etc/trojan/key.pem
 ```
 
-> `CN` 可以写任意真实域名，客户端会把 `sni` 填成同一个值。
-> 有域名的话可换成 Let's Encrypt 证书，客户端就不用开“允许不安全”。
+- 比旧稿多了 `-addext subjectAltName`：现代客户端只认 SAN，不看 CN。
+- 私钥从 `644` 改成 `600`（旧稿等于让全机器可读）。
+- **有域名就换 Let's Encrypt**，这不只是"更好"，是这套方案唯一的硬伤：自签证书配上 `www.apple.com` 的 SNI，主动探测一看签发者就穿帮（apple.com 永远不会给你自签证书）。命令：`certbot certonly --standalone -d your.domain --agree-tos -m you@mail`，然后把 cert/key 指向 `/etc/letsencrypt/live/your.domain/` 下的文件，客户端就能去掉 `allowInsecure`。
 
-## 3. 生成强密码
+## 4. 生成强密码
 
 ```bash
 PASS=$(openssl rand -base64 30 | tr -d '/+=\n' | cut -c1-24)
@@ -4840,7 +4868,20 @@ echo "PASSWORD=$PASS"
 
 **把输出的密码抄下来**，客户端要用。
 
-## 4. 写配置
+## 5. 80 端口放个真页面（关键，别跳过）
+
+trojan 会把「不像 trojan 的流量」转发到 `127.0.0.1:80`。旧稿把这个回源地址写死在配置里，却没在 80 上放任何东西——任何主动探测（TLS 握手完发一个 HTTP 请求）都会被转发到一个没人监听的端口，连接直接失败，这本身就是最明显的指纹。
+
+```bash
+systemctl enable --now nginx
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/   # 期望 200
+```
+
+想更像真站点，就把 `/var/www/html/index.html` 换成一个普通页面。
+
+> nginx 只占 80，**别让它也去监听 443**——443 必须留给 trojan。Debian 默认站点只监听 80，装完不用改。
+
+## 6. 写配置
 
 ```bash
 cat > /etc/trojan/config.json <<EOF
@@ -4855,37 +4896,105 @@ cat > /etc/trojan/config.json <<EOF
     "ssl": {
         "cert": "/etc/trojan/cert.pem",
         "key": "/etc/trojan/key.pem",
-        "sni": "www.apple.com"
+        "alpn": ["http/1.1"]
     }
 }
 EOF
+chmod 600 /etc/trojan/config.json
 ```
 
-## 5. 启动并放行端口
+改动说明：
+
+- **删掉了 `"sni": "www.apple.com"`**。trojan 的 server 配置里没有 `sni` 这一项，它是客户端字段。留着不报错，但什么也不做，容易让人误以为伪装靠它。
+- 加了 `"alpn": ["http/1.1"]`：不限制的话，客户端可能协商出 h2，而回源的 nginx 在 80 上只会说 HTTP/1.1，非 trojan 流量就会握手失败。
+- `config.json` 里有明文密码，权限收到 `600`。
+- heredoc 用的是**不带引号**的 `EOF`，这样 `$PASS` 才会展开——别顺手加引号。
+
+## 7. 启动并本机自测
 
 ```bash
 systemctl enable --now trojan
-systemctl status trojan --no-pager
-ufw allow 443/tcp
-ss -ltn | grep 443
+systemctl status trojan --no-pager -l
+ss -ltnp | grep ':443'
+journalctl -u trojan -n 30 --no-pager
 ```
 
-看到 `LISTEN ... 0.0.0.0:443` 就成功了。
-
-## 6. SSH 加固（建议）
+看到 `LISTEN ... 0.0.0.0:443` 只是第一关。第二条更重要——**模拟一次主动探测**：
 
 ```bash
-cat > /etc/ssh/sshd_config.d/99-hardening.conf <<EOF
+curl -k -s -o /dev/null -w '%{http_code}\n' \
+  --resolve www.apple.com:443:127.0.0.1 https://www.apple.com/
+```
+
+期望输出 `200`：说明 TLS 握完之后的非 trojan 请求被正确回源到了 nginx。返回 `000` 或连接重置，就说明第 5 步的 80 端口还是空的。
+
+## 8. 防火墙（顺序很重要）
+
+```bash
+ufw allow 22/tcp        # 先放行当前在用的 SSH 端口！
+ufw allow 443/tcp
+ufw allow 80/tcp
+ufw --force enable
+ufw status verbose
+```
+
+> 旧稿只写了 `ufw allow 443/tcp`，既没装 ufw，也从来没 `ufw enable`。真开防火墙时如果先 `enable` 再放行 22，当前会话还活着、新连接全断，这是最经典的锁死方式。
+
+## 9. SSH 加固（两端口过渡，别一步到位）
+
+**① 本地（Windows PowerShell）把公钥装到服务器**
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519_vps.pub | ssh root@IP "mkdir -p /root/.ssh && cat >> /root/.ssh/authorized_keys && chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys"
+```
+
+Linux / macOS 上等价于 `ssh-copy-id -i ~/.ssh/id_ed25519_vps.pub root@IP`。
+
+**② 服务器上确认公钥已落地**
+
+```bash
+chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys
+wc -l /root/.ssh/authorized_keys      # 应该 ≥ 1
+```
+
+**③ 两个端口同时开着过渡**
+
+`Port` 是叠加语义，写几个就听几个：
+
+```bash
+cat > /etc/ssh/sshd_config.d/99-hardening.conf <<'EOF'
+Port 22
 Port 2222
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 MaxStartups 100:30:200
 EOF
+ufw allow 2222/tcp
 sshd -t && systemctl restart ssh
+ss -ltn | grep -E ':(22|2222)\b'
+```
 
-# fail2ban 必须用 systemd 后端：Debian 12 默认没有 /var/log/auth.log
-cat > /etc/fail2ban/jail.local <<EOF
+**④ 另开一个终端验证（当前这个别关）**
+
+```powershell
+ssh -p 2222 -i $env:USERPROFILE\.ssh\id_ed25519_vps root@IP
+```
+
+**⑤ 确认 2222 能登之后，再关 22**
+
+```bash
+sed -i '/^Port 22$/d' /etc/ssh/sshd_config.d/99-hardening.conf
+sshd -t && systemctl restart ssh
+ufw delete allow 22/tcp
+```
+
+> 旧稿直接写 `Port 2222` 就重启。Debian 默认 `#Port 22` 是注释状态，所以重启的瞬间 22 就没了；此时 ufw 里又没有 2222，等于当场断线，只能去 Vultr 网页控制台救。
+
+## 10. fail2ban + BBR
+
+```bash
+cat > /etc/fail2ban/jail.local <<'EOF'
 [DEFAULT]
 bantime = 1h
 findtime = 10m
@@ -4894,26 +5003,32 @@ maxretry = 5
 [sshd]
 enabled = true
 backend = systemd
+port = 2222
 EOF
 systemctl enable --now fail2ban
+systemctl restart fail2ban
 fail2ban-client status sshd
-
-printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' > /etc/sysctl.d/99-bbr.conf
-sysctl -p /etc/sysctl.d/99-bbr.conf
 ```
 
-> 改密码登录为密钥登录之前，**先确认公钥能登**，否则只能走 Vultr 网页控制台。
+**这一步必须看到 jail 里正常输出**。`backend = systemd` 不是可选优化：Debian 12 没有 `/var/log/auth.log`，用文件后端 fail2ban 会直接起不来。那台机器就因此裸奔过一段时间，22 端口被全球扫描器打满，最后表现成「能 ping 通、SSH 连上但不回 banner」。另外 `port` 也要跟着改成 2222，否则封禁规则会落到一个已经不存在的端口上（过渡期间两个都开着就写 `port = 2222,22`）。
 
-## 7. 客户端
+```bash
+printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' > /etc/sysctl.d/99-bbr.conf
+sysctl --system
+sysctl net.ipv4.tcp_congestion_control    # 期望输出 bbr
+```
+
+## 11. 客户端
 
 ### 链接格式
 
 ```
-trojan://密码@IP:443?security=tls&sni=www.apple.com&allowInsecure=1#备注
+trojan://<PASSWORD>@<VPS_IP>:443?security=tls&sni=www.apple.com&allowInsecure=1#备注
 ```
 
-- 自签证书必须带 `allowInsecure=1`（Shadowrocket 里对应“允许不安全”开关）；
-- 用真实证书时去掉 `allowInsecure=1`。
+- 自签证书必须带 `allowInsecure=1`（Shadowrocket 里对应"允许不安全"）；
+- 用真实证书时去掉 `allowInsecure=1`；
+- `sni` 必须和证书的 CN / SAN 一致，否则客户端握手失败。
 
 ### Shadowrocket
 
@@ -4925,34 +5040,70 @@ trojan://密码@IP:443?security=tls&sni=www.apple.com&allowInsecure=1#备注
 proxies:
   - name: MY-VPS
     type: trojan
-    server: IP
+    server: <VPS_IP>
     port: 443
-    password: "密码"
+    password: "<PASSWORD>"
     sni: www.apple.com
     skip-cert-verify: true
     udp: true
 ```
 
-## 8. 当前这套的实测参数（2026-12-01）
+## 12. 端到端验证
+
+1. 服务端 `journalctl -u trojan -f`，客户端连上时应该能看到新连接；
+2. 客户端浏览器开 `https://ifconfig.me`，出口应等于 VPS 的 IP；
+3. 手机用 4G（不走 Wi-Fi）再验一次，确认 443 从外网可达；
+4. 服务端 `ss -ltn` 应只剩 443、2222，22 已消失。
+
+## 13. 排错表
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `ufw: command not found` | 没装 ufw | 回第 2 步 |
+| trojan 起不来，日志 `Permission denied` | unit 以非 root 用户运行 | `systemctl cat trojan \| grep -i '^User='` 看是谁，再 `chown <该用户> /etc/trojan/key.pem`；应急可以先 `chmod 640` |
+| 443 没在监听 | config.json 语法错 | `python3 -m json.tool /etc/trojan/config.json` + `journalctl -u trojan -n 50` |
+| 探针 curl 返回 `000` | 80 上没有服务 | 回第 5 步 |
+| fail2ban `Have not found any log file` | 用了文件后端 | 确认 `backend = systemd` |
+| SSH 能连 TCP 但不回 banner | 端口被扫描器打爆 | 换端口 + 确认 fail2ban 真的在跑 |
+| 客户端连不上，服务端日志无记录 | 密码或 SNI 对不上 | 三处对齐：config.json 的 password、链接里的密码、客户端 SNI 与证书 SAN |
+| 客户端报证书错误 | 自签证书 | 开"允许不安全" / `skip-cert-verify: true` |
+
+## 14. 已建实例的实测参数（2026-12-01，Seattle）
 
 | 项 | 值 |
 |---|---|
-| IP | <VPS_IP>（Seattle） |
+| IP | `<VPS_IP>`（Seattle） |
 | 端口 | 443 |
-| 密码 | <PASSWORD> |
+| 密码 | `<PASSWORD>` |
 | SNI | www.apple.com |
 | SSH | 端口 **2222**，仅密钥 `~/.ssh/id_ed25519_vps`，密码登录已关，22 已关闭 |
+| 防火墙 | ufw 放行 2222 / 443 |
 
 连接命令：
 
 ```bash
-ssh -p 2222 -i C:\Users\baste\.ssh\id_ed25519_vps root@<VPS_IP>
+ssh -p 2222 -i ~/.ssh/id_ed25519_vps root@<VPS_IP>
 ```
 
-## 9. 换 IP / 重建
+> 这台是按旧版流程建的，**没有 80 占位站**、也没放行 80，所以从外面直接 `http://<VPS_IP>/` 是超时的。重建时请补第 5 节。
+
+## 15. 换 IP / 重建
 
 Vultr 删实例重建后 IP 会变，步骤：
 
-1. 用新的 IP 重跑上面第 1–7 步；
-2. 客户端把 IP 改掉即可（密码可沿用，也可以重新生成）；
-3. 如果 VPS 只给手机用，别让家里三台也走它，容易被封。
+1. 新实例的 IP 和 root 密码在实例详情 → Overview → **View Credentials**（部署时没勾 SSH Key 的话）；
+2. 按第 2–10 步从头跑一遍，顺序别改；
+3. 客户端只改 IP（密码可沿用，也可以重新生成；改了密码记得同步三端）；
+4. 用域名方案的话，DNS 的 A 记录要一起改；
+5. 如果 VPS 只给手机用，别让家里三台也走它，容易被封。
+
+## 16. 完工自检
+
+- [ ] `ss -ltnp | grep :443` 有 trojan 在听
+- [ ] 探针 `curl -k --resolve ... https://www.apple.com/` 返回 `200`
+- [ ] 手机 4G 能连上，`ifconfig.me` 等于 VPS IP
+- [ ] `ufw status` 只有 2222 / 443 / 80，没有 22
+- [ ] `fail2ban-client status sshd` 正常，不是 `ERROR`
+- [ ] `sysctl net.ipv4.tcp_congestion_control` 输出 `bbr`
+- [ ] 22 端口已关，密码登录已关
+- [ ] 密码和 IP 没有出现在任何要 push 的文件里
