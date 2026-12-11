@@ -283,6 +283,8 @@
   - [32. High-Performance C-Plane GaN-Based Superluminescent Diodes Enabled by Tapered Waveguide Engineering for Multifunctional Light Sources](#32-high-performance-c-plane-gan-based-superluminescent-diodes-enabled-by-tapered-waveguide-engineering-for-multifunctional-light-sources)
   - [33. Path-robust quantum-well-width responses and wavelength-dependent wide-well efficiency recovery in InGaN laser diodes](#33-path-robust-quantum-well-width-responses-and-wavelength-dependent-wide-well-efficiency-recovery-in-ingan-laser-diodes)
   - [34. Revealing luminescence mechanisms in red InGaN micro-LEDs via spatially resolved, temperature- and current-dependent electroluminescence](#34-revealing-luminescence-mechanisms-in-red-ingan-micro-leds-via-spatially-resolved-temperature--and-current-dependent-electroluminescence)
+ - [**From 20261211**](#from-20261211)
+   - [1. Heterogeneous Integration of PIC, EIC, and Switch (CPO)](#1-heterogeneous-integration-of-pic-eic-and-switch-cpo)
 
 链接不需要加<>，直接copy https链接
 
@@ -1398,3 +1400,9 @@ https://iopscience.iop.org/article/10.1088/1674-1056/aebeb1/meta
 ## 34. Revealing luminescence mechanisms in red InGaN micro-LEDs via spatially resolved, temperature- and current-dependent electroluminescence
 
 https://doi.org/10.1063/5.0350584
+
+# **From 20261211**
+
+## 1. Heterogeneous Integration of PIC, EIC, and Switch (CPO)
+
+https://link.springer.com/chapter/10.1007/978-981-95-6891-8_4?fromPaywallRec=false
