@@ -290,6 +290,12 @@
   - [2. Non-contact electroluminescence inspection for micro-LEDs: Modeling and simulation](#2-non-contact-electroluminescence-inspection-for-micro-leds-modeling-and-simulation)
   - [3. GaN MIS-HEMT-based 2T1C circuit for wide-frequency-range µLED displays](#3-gan-mis-hemt-based-2t1c-circuit-for-wide-frequency-range-led-displays)
   - [4. Performance improvement of microLED-to-microLED visible light communication using reverse bias](#4-performance-improvement-of-microled-to-microled-visible-light-communication-using-reverse-bias)
+  - [5. High-speed GaN-based blue micro-light-emitting diodes with diameter scaled from 100 um to 2 um](#high-speed-gan-based-blue-micro-light-emitting-diodes-with-diameter-scaled-from-100-um-to-2-um)
+  - [6. Transfer-printed yellow and red InGaN micro-LEDs on diamond for ultra-low-power high-speed optical interconnects](#transfer-printed-yellow-and-red-ingan-micro-leds-on-diamond-for-ultra-low-power-high-speed-optical-interconnects)
+  - [7. Toward 20-Gbps Single-Chip Space Division Multiplexing Visible Light Communication Based on a Low-Crosstalk Micro-LED Array](#toward-20-gbps-single-chip-space-division-multiplexing-visible-light-communication-based-on-a-low-crosstalk-micro-led-array)
+  - [8. Miniaturized heterogeneous integration of five-color micro-LED/quantum dot hybrid devices via transfer printing and self-curing for high-capacity short-distance WDM optical communication](#miniaturized-heterogeneous-integration-of-five-color-micro-ledquantum-dot-hybrid-devices-via-transfer-printing-and-self-curing-for-high-capacity-short-distance-wdm-optical-communication)
+  - [9. Thermal Effect Induced High-Bandwidth for Ring-Shaped Parallel Micro-LED Arrays Toward 10.25 Gbps Visible Light Communication](#thermal-effect-induced-high-bandwidth-for-ring-shaped-parallel-micro-led-arrays-toward-1025-gbps-visible-light-communication)
+  - [10. 304 channel MicroLED based CMOS transceiver IC with aggregate 1 Tbps and sub-pJ per bit capability](#304-channel-microled-based-cmos-transceiver-ic-with-aggregate-1-tbps-and-sub-pj-per-bit-capability)
 
 链接不需要加<>，直接copy https链接
 
@@ -1429,3 +1435,27 @@ https://doi.org/10.1364/ol.618489
 ## 4. Performance improvement of microLED-to-microLED visible light communication using reverse bias
 
 https://doi.org/10.4218/etrij.2023-0484
+
+## 5. High-speed GaN-based blue micro-light-emitting diodes with diameter scaled from 100 um to 2 um
+
+https://ieeexplore.ieee.org/document/11743862
+
+## 6. Transfer-printed yellow and red InGaN micro-LEDs on diamond for ultra-low-power high-speed optical interconnects
+
+https://doi.org/10.1038/s41467-026-74151-4
+
+## 7. Toward 20-Gbps Single-Chip Space Division Multiplexing Visible Light Communication Based on a Low-Crosstalk Micro-LED Array
+
+https://doi.org/10.1109/JLT.2025.3620260
+
+## 8. Miniaturized heterogeneous integration of five-color micro-LED/quantum dot hybrid devices via transfer printing and self-curing for high-capacity short-distance WDM optical communication
+
+https://www.sciencedirect.com/science/article/abs/pii/S2211285526006257
+
+## 9. Thermal Effect Induced High-Bandwidth for Ring-Shaped Parallel Micro-LED Arrays Toward 10.25 Gbps Visible Light Communication
+
+https://doi.org/10.1109/JLT.2025.3551470
+
+## 10. 304 channel MicroLED based CMOS transceiver IC with aggregate 1 Tbps and sub-pJ per bit capability
+
+https://doi.org/10.1364/OFC.2024.M3A.1
