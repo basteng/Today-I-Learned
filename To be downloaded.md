@@ -296,6 +296,8 @@
   - [8. Miniaturized heterogeneous integration of five-color micro-LED/quantum dot hybrid devices via transfer printing and self-curing for high-capacity short-distance WDM optical communication](#miniaturized-heterogeneous-integration-of-five-color-micro-ledquantum-dot-hybrid-devices-via-transfer-printing-and-self-curing-for-high-capacity-short-distance-wdm-optical-communication)
   - [9. Thermal Effect Induced High-Bandwidth for Ring-Shaped Parallel Micro-LED Arrays Toward 10.25 Gbps Visible Light Communication](#thermal-effect-induced-high-bandwidth-for-ring-shaped-parallel-micro-led-arrays-toward-1025-gbps-visible-light-communication)
   - [10. 304 channel MicroLED based CMOS transceiver IC with aggregate 1 Tbps and sub-pJ per bit capability](#304-channel-microled-based-cmos-transceiver-ic-with-aggregate-1-tbps-and-sub-pj-per-bit-capability)
+- [**From 20261216**](#from-20261216)
+  - [1. Thermoelectric properties of InGaN/GaN superlattices structure with high indium composition quantum dots](#thermoelectric-properties-of-ingangan-superlattices-structure-with-high-indium-composition-quantum-dots)
 
 链接不需要加<>，直接copy https链接
 
@@ -1459,3 +1461,9 @@ https://doi.org/10.1109/JLT.2025.3551470
 ## 10. 304 channel MicroLED based CMOS transceiver IC with aggregate 1 Tbps and sub-pJ per bit capability
 
 https://doi.org/10.1364/OFC.2024.M3A.1
+
+# **From 20261216**
+
+## 1. Thermoelectric properties of InGaN/GaN superlattices structure with high indium composition quantum dots
+
+https://doi.org/10.1063/5.0226027
