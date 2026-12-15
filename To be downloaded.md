@@ -285,6 +285,11 @@
   - [34. Revealing luminescence mechanisms in red InGaN micro-LEDs via spatially resolved, temperature- and current-dependent electroluminescence](#34-revealing-luminescence-mechanisms-in-red-ingan-micro-leds-via-spatially-resolved-temperature--and-current-dependent-electroluminescence)
  - [**From 20261211**](#from-20261211)
    - [1. Heterogeneous Integration of PIC, EIC, and Switch (CPO)](#1-heterogeneous-integration-of-pic-eic-and-switch-cpo)
+- [**From 20261215**](#from-20261215)
+  - [1. Low-crosstalk resonant-cavity structured micro-LED arrays for multi-core fiber-coupled optical interconnects](#1-low-crosstalk-resonant-cavity-structured-micro-led-arrays-for-multi-core-fiber-coupled-optical-interconnects)
+  - [2. Non-contact electroluminescence inspection for micro-LEDs: Modeling and simulation](#2-non-contact-electroluminescence-inspection-for-micro-leds-modeling-and-simulation)
+  - [3. GaN MIS-HEMT-based 2T1C circuit for wide-frequency-range µLED displays](#3-gan-mis-hemt-based-2t1c-circuit-for-wide-frequency-range-led-displays)
+  - [4. Performance improvement of microLED-to-microLED visible light communication using reverse bias](#4-performance-improvement-of-microled-to-microled-visible-light-communication-using-reverse-bias)
 
 链接不需要加<>，直接copy https链接
 
@@ -1406,3 +1411,21 @@ https://doi.org/10.1063/5.0350584
 ## 1. Heterogeneous Integration of PIC, EIC, and Switch (CPO)
 
 https://link.springer.com/chapter/10.1007/978-981-95-6891-8_4?fromPaywallRec=false
+
+# **From 20261215**
+
+## 1. Low-crosstalk resonant-cavity structured micro-LED arrays for multi-core fiber-coupled optical interconnects
+
+https://doi.org/10.1063/5.0361408
+
+## 2. Non-contact electroluminescence inspection for micro-LEDs: Modeling and simulation
+
+https://doi.org/10.1063/5.0357928
+
+## 3. GaN MIS-HEMT-based 2T1C circuit for wide-frequency-range µLED displays
+
+https://doi.org/10.1364/ol.618489
+
+## 4. Performance improvement of microLED-to-microLED visible light communication using reverse bias
+
+https://doi.org/10.4218/etrij.2023-0484
