@@ -298,6 +298,8 @@
   - [10. 304 channel MicroLED based CMOS transceiver IC with aggregate 1 Tbps and sub-pJ per bit capability](#304-channel-microled-based-cmos-transceiver-ic-with-aggregate-1-tbps-and-sub-pj-per-bit-capability)
 - [**From 20261216**](#from-20261216)
   - [1. Thermoelectric properties of InGaN/GaN superlattices structure with high indium composition quantum dots](#thermoelectric-properties-of-ingangan-superlattices-structure-with-high-indium-composition-quantum-dots)
+- [**From 20261217**](#from-20261217)
+  - [1. Energy-efficient optical interconnects based on micro-LEDs: Current status and future perspectives](#1-energy-efficient-optical-interconnects-based-on-micro-leds-current-status-and-future-perspectives)
 
 链接不需要加<>，直接copy https链接
 
@@ -1467,3 +1469,9 @@ https://doi.org/10.1364/OFC.2024.M3A.1
 ## 1. Thermoelectric properties of InGaN/GaN superlattices structure with high indium composition quantum dots
 
 https://doi.org/10.1063/5.0226027
+
+# **From 20261217**
+
+## 1. Energy-efficient optical interconnects based on micro-LEDs: Current status and future perspectives
+
+https://doi.org/10.1063/5.0314244
